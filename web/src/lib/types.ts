@@ -40,6 +40,15 @@ export interface Task {
   archive_blocked_by_task_id?: string; // live direct dependent that must be archived first
   company_ids?: number[]; // associated company scopes; current company assets join the task at creation
   coverage_enabled?: boolean; // asset coverage feature switch (fixed at creation, on by default); false = do not compute/show coverage
+  planning?: TaskPlanning; // planner recovery state; task detail only, absent without a planner_progress row
+}
+
+// TaskPlanning is the planner_progress row of GET /tasks/{id}.
+export interface TaskPlanning {
+  state: "active" | "waiting" | "stalled" | "retrying" | "needs_attention" | string;
+  reason: string;
+  failures: number;
+  next_check_at: string | null; // RFC3339; null while waiting for new input or a Resume
 }
 
 export interface TaskCategory {
@@ -1428,6 +1437,7 @@ export type AssetInterceptKind =
   | "exact_domain"
   | "exact_ip"
   | "exact_url"
+  | "domain_suffix"
   | "fuzzy_domain"
   | "fuzzy_ip"
   | "fuzzy_url"
@@ -1462,7 +1472,6 @@ export type TaskCredential = TaskCredentialInput & {
   created_at: string;
   updated_at: string;
 };
-
 
 export interface AssetInterceptRule {
   id: number;
@@ -1903,6 +1912,7 @@ export interface ChatBridge {
   config: Record<string, unknown>;
   allowed_chats: string[];
   allowed_users: string[];
+  share_text: boolean;
   secret_keys: string[];
   status: ChatBridgeStatus;
   updated_at?: string;
@@ -1956,4 +1966,10 @@ export interface SharedBrowserInput {
   code?: string;
   text?: string;
   keyCode?: number;
+}
+
+// Compact task/session badge data; full approval details are loaded on demand.
+export interface InterceptPendingSummary {
+  total: number;
+  agents: { agent_name: string; count: number }[];
 }
